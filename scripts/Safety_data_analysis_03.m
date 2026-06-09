@@ -12,6 +12,7 @@ try
     if(test)
         disp("TEST MODE ON "+scriptName)
         addpath("data/session_03/DataStop/10ms")
+        addpath("dependencies")
     end 
 catch exception
     clc
@@ -23,9 +24,8 @@ catch exception
     cd ..
     addpath("data/session_03/DataStop/10ms")
     cd(currentPath)
+    addpath("../dependencies")
 end
-
-addpath(genpath("dependencies"))
 
 %%
 

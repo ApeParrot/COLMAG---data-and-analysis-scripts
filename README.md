@@ -191,7 +191,7 @@ run("scripts/Magnet_Tracking_analysis.m")
 run("scripts/Avoidance_data_analysis_01.m")
 ```
 
-Make sure to be in the script folder path when running the scripts individually.
+Make sure to be in the script folder path when running the scripts individually. Make sure also that the workspace is clear from the test flag variable (if not sure, run clear before running the script).
 Most scripts expose user-editable configuration variables near the top of the file, such as selected trial index, file name, condition, or visualization options.
 
 ## Notes on usage
