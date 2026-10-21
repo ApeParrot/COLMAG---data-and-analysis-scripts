@@ -56,6 +56,8 @@ Tracked extensions in this repository:
 │   ├── Safety_data_analysis_03_detect.m
 │   ├── Safety_data_analysis_03_plot.m
 │   ├── Safety_data_analysis_04.m
+│   ├── Safety_data_analysis_05.m
+│   ├── DataViewer_disturbancesquantitative.m
 │   └── StaticCalibrationPanel.m
 ├── dependencies/
 │   ├── dabarplot.m
@@ -83,18 +85,19 @@ Tracked extensions in this repository:
     │   ├── 1_0ms/
     │   └── Reference/
     ├── session_05/
-    └── session_06/
+    ├── session_06/
+    └── disturbances/
 ```
 
 ## Data summary
 
-The repository currently references **122 Git LFS-tracked data files** for an approximate total payload of **7.62 GiB**. It should weight around **16 Gb**.
+The repository currently references **129 Git LFS-tracked data files** for an approximate total payload of **7.89 GiB**.
 
 | Session | Main contents | Files | Approx. size* |
 |---|---|---:|---:|
 | `session_01` | Avoidance, demo, guidance, and safety CSV logs | 33 | 3.02 GiB |
 | `session_02` | Avoidance, calibration, and magnetic-tracking CSV logs | 15 | 3.54 GiB |
-| `session_03` | Stop-response CSV batches (`08ms`, `09ms`, `10ms`) | 56 | 0.78 GiB |
+| `session_03` | Stop-response CSV batches (`08ms`, `09ms`, `10ms`) plus the cleaned-trial `.mat` output of `Safety_data_analysis_03_detect.m` | 57 | 0.78 GiB |
 | `session_04` | ROS bag files for stop/safety experiments | 13 | 0.19 GiB |
 | `session_05` | ROS bag + neural-network result file | 2 | 0.06 GiB |
 | `session_06` | ROS bag + derived tremor/statistics MAT files | 3 | 0.02 GiB |
@@ -124,6 +127,7 @@ The repository currently references **122 Git LFS-tracked data files** for an ap
 | `Safety_data_analysis_03_detect.m` | Load the 1 m/s stop-distance trials, automatically detect and flag defective/outlier trials (documented speed and duration criteria), and save the cleaned trial data. Run this first. |
 | `Safety_data_analysis_03_plot.m` | Load the cleaned trial data saved by `Safety_data_analysis_03_detect.m` and produce the representative profile plots and the stop-distance-vs-speed statistical comparison. Performs no trial selection of its own. |
 | `Safety_data_analysis_04.m` | Analyze stop behavior directly from ROS bag recordings. |
+| `Safety_data_analysis_05.m` | Analyze the 0.8/0.9/1.0 m/s dynamic ("hand in workspace") and 1.0 m/s static-object stop-distance trials, applying a documented, automatic trial-selection criterion to retain 10 representative trials per condition. |
 
 ### Guidance and demo analysis
 
@@ -142,7 +146,7 @@ The repository currently references **122 Git LFS-tracked data files** for an ap
 | `StaticCalibrationPanel.m` | Perform static magnetometer calibration and visualize ellipsoid correction. |
 | `Dynamic_Calibration_Bdata_analysis.m` | Compare dynamically calibrated and non-calibrated magnetic-field measurements. |
 | `Dynamic_Calibration_Bdata_analysis2.m` | Build an LSTM-based pipeline for magnetic-field estimation from robot-link motion. |
-| `DataViewer_disturancesquantitative.m` | Quantify disturbance rejection against common metallic/electromagnetic objects and reproduce the peak field / peak R2 / average R2 / misclassification summary in Table S2. |
+| `DataViewer_disturbancesquantitative.m` | Quantify disturbance rejection against common metallic/electromagnetic objects and reproduce the peak field / peak R2 / average R2 / misclassification summary in Table S2. |
 
 ### Utility
 
