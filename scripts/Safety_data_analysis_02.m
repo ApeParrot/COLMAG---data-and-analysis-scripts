@@ -225,20 +225,20 @@ Times(3).tST = [0.5480    0.6060    0.4350    0.4880    0.5220    0.4940    0.48
 % stop distances extracted from preprocessed data in minDist structure
 
 StopDistArray = [0.1245    0.1385    0.1371
-    0.1261    0.1372    0.1376
-    0.1280    0.1353    0.1373
-    0.1303    0.1355    0.1335
-    0.1400    0.1345    0.1331
-    0.1218    0.1335    0.1373
-    0.1280    0.1351    0.1373
-    0.1266    0.1408    0.1332
-    0.1398    0.1306    0.1341
-    0.1258    0.1357    0.1335
-    0.1422    0.1348    0.1382
-    0.1283    0.1347    0.1347
-    0.1286    0.1340    0.1350
-    0.1435    0.1365    0.1350
-    0.1371    0.1371    0.1335];
+                 0.1261    0.1372    0.1376
+                 0.1280    0.1353    0.1373
+                 0.1303    0.1355    0.1335
+                 0.1400    0.1345    0.1331
+                 0.1218    0.1335    0.1373
+                 0.1280    0.1351    0.1373
+                 0.1266    0.1408    0.1332
+                 0.1398    0.1306    0.1341
+                 0.1258    0.1357    0.1335
+                 0.1422    0.1348    0.1382
+                 0.1283    0.1347    0.1347
+                 0.1286    0.1340    0.1350
+                 0.1435    0.1365    0.1350
+                 0.1371    0.1371    0.1335];
 
 figure("Units","normalized","Position",[0.3 0.3 0.15 0.3])
 subplot(211)
@@ -266,10 +266,18 @@ try
 catch exception
     disp("STOP DISTANCES")
 
-    [p,tbl,stats] = friedman(StopDistArray)
+    disp("--- OMNIBUS Friedman test across the 3 workspace locations ---")
+    [pOmni,tbl,statsOmni] = friedman(StopDistArray);
+    disp("Omnibus chi2 = " + num2str(tbl{2,5}) + ", omnibus p = " + num2str(pOmni))
 
-    [results,means,~,gnames] = multcompare(stats,"CriticalValueType","bonferroni")
+    disp("--- POST-HOC pairwise comparisons (Bonferroni-corrected) ---")
+    [results,means,~,gnames] = multcompare(statsOmni,"CriticalValueType","bonferroni");
+    for r = 1:size(results,1)
+        disp(gnames(results(r,1)) + " vs " + gnames(results(r,2)) + ...
+            ": p_bonferroni = " + num2str(results(r,6)))
+    end
 
+    disp("--- Wilcoxon signed-rank vs. pre-programmed (known-position) reference ---")
     [p,h,stats] = signrank(StopDistArray(:),mean(groundTruthStop))
 end
 
@@ -309,22 +317,40 @@ catch exception
     h = dabarplot(TimesArray,'errorbars','SD',...
         'barspacing',0.8);
 
-    disp("SLOW DOWN TIMES")
-    [p,tbl,stats] = friedman(TimesArray(:,[1:2:end]))
+    disp("SLOW DOWN TIMES (t_Slow)")
+    disp("--- OMNIBUS Friedman test across the 3 workspace locations ---")
+    [pOmniSD,tblSD,statsSD] = friedman(TimesArray(:,[1:2:end]));
+    disp("Omnibus chi2 = " + num2str(tblSD{2,5}) + ", omnibus p = " + num2str(pOmniSD))
 
-    [results,means,~,gnames] = multcompare(stats,"CriticalValueType","bonferroni")
+    disp("--- POST-HOC pairwise comparisons (Bonferroni-corrected) ---")
+    [resultsSD,meansSD,~,gnamesSD] = multcompare(statsSD,"CriticalValueType","bonferroni");
+    for r = 1:size(resultsSD,1)
+        disp(gnamesSD(resultsSD(r,1)) + " vs " + gnamesSD(resultsSD(r,2)) + ...
+            ": p_bonferroni = " + num2str(resultsSD(r,6)))
+    end
 
+    disp("--- Wilcoxon signed-rank vs. pre-programmed (known-position) reference ---")
     [p,h,stats] = signrank(reshape(TimesArray(:,1:2:end),[],1),0.522)
 
     %% STOP TIME ANALYSIS
 
-    disp("STOP TIMES")
-    [p,tbl,stats] = friedman(TimesArray(:,[2:2:end]))
+    disp("STOP TIMES (t_Stop)")
+    disp("--- OMNIBUS Friedman test across the 3 workspace locations ---")
+    [pOmniST,tblST,statsST] = friedman(TimesArray(:,[2:2:end]));
+    disp("Omnibus chi2 = " + num2str(tblST{2,5}) + ", omnibus p = " + num2str(pOmniST))
+
+    disp("--- POST-HOC pairwise comparisons (Bonferroni-corrected) ---")
+    [resultsST,meansST,~,gnamesST] = multcompare(statsST,"CriticalValueType","bonferroni");
+    for r = 1:size(resultsST,1)
+        disp(gnamesST(resultsST(r,1)) + " vs " + gnamesST(resultsST(r,2)) + ...
+            ": p_bonferroni = " + num2str(resultsST(r,6)))
+    end
 
     subplot(212)
     h = dabarplot([reshape(TimesArray(:,1:2:end),[],1) reshape(TimesArray(:,2:2:end),[],1)],'errorbars','SD',...
         'barspacing',0.8);
 
+    disp("--- Wilcoxon signed-rank vs. pre-programmed (known-position) reference ---")
     [p,h,stats] = signrank(reshape(TimesArray(:,2:2:end),[],1),0.502)
 end
 

@@ -23,7 +23,7 @@ catch exception
     currentPath = pwd;
     cd ..
     addpath("data/session_01")
-    filename = "demo_experiment/Demo_exp_02_18_20_43_44.csv";
+    filename = "data/session_01/demo_experiment/Demo_exp_02_18_20_43_44.csv";
     data = importfile(filename);
     cd(currentPath)
 end
@@ -61,16 +61,13 @@ plot(timeplot, state_plot)
 
 function dataImported = importfile(filename, dataLines)
 %IMPORTFILE Import data from a text file
-%  DEMOEXP0218204344 = IMPORTFILE(FILENAME) reads data from text file
+%  DATAIMPORTED = IMPORTFILE(FILENAME) reads data from text file
 %  FILENAME for the default selection.  Returns the numeric data.
 %
-%  DEMOEXP0218204344 = IMPORTFILE(FILE, DATALINES) reads data for the
+%  DATAIMPORTED = IMPORTFILE(FILE, DATALINES) reads data for the
 %  specified row interval(s) of text file FILENAME. Specify DATALINES as
 %  a positive scalar integer or a N-by-2 array of positive scalar
 %  integers for dis-contiguous row intervals.
-%
-%  Example:
-%  Demoexp0218204344 = importfile("C:\Users\Federico\OneDrive\Lavoro ARIES\06 - Internships & Thesis\Giuliano Giampietro\Data Analysis\magnetic_data\demo_experiment\Demo_exp_02_18_20_43_44.csv", [2, Inf]);
 %
 %  See also READTABLE.
 %

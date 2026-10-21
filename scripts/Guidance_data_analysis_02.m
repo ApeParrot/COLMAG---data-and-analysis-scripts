@@ -28,9 +28,12 @@ catch exception
 end
 
 %%
+% Participant S02 is excluded from files/files2: data_em1_S02.csv and
+% data_em2_S02.csv are byte-identical duplicates of a single recording
+% (confirmed via checksum), so no independent Mode-2 measurement exists
+% for S02, and no backup of the original recording is available.
 
 files = ["data_em1_S01.csv"
-         "data_em1_S02.csv"
          "data_em1_S03.csv"
          "data_em1_S04.csv"
          "data_em1_S05.csv"
@@ -39,7 +42,6 @@ files = ["data_em1_S01.csv"
          "data_em1_S08.csv"
          "data_em1_S09.csv"];
 files2 = ["data_em2_S01.csv"
-          "data_em2_S02.csv"
           "data_em2_S03.csv"
           "data_em2_S04.csv"
           "data_em2_S05.csv"
@@ -79,14 +81,19 @@ plot(struct.time2,"x")
 
 figure
 h = dabarplot([struct.time;struct.time2]');
-overlaySubjectScatter([struct.time;struct.time2]', ones(9,1), h.gpos);
+overlaySubjectScatter([struct.time;struct.time2]', ones(8,1), h.gpos);
 
+% Completion times are within-participant (same 8 participants in both
+% modes), so the paired Wilcoxon signed-rank test (signrank) is used
+% instead of the unpaired ranksum/Mann-Whitney test.
 try
     if(test)
-        [p,h,stats] = ranksum(struct.time',struct.time2');
-    end 
+        [p,h,stats] = signrank(struct.time',struct.time2');
+    end
 catch exception
-    [p,h,stats] = ranksum(struct.time',struct.time2')
+    disp("****** WILCOXON SIGNED-RANK (paired) on task completion time for MOD1 vs MOD2 ******")
+    [p,h,stats] = signrank(struct.time',struct.time2')
+    disp("****** ------------------------------ ******")
 end
 
 %%
@@ -95,9 +102,11 @@ function overlaySubjectScatter(data, group_inx, gpos)
 % Per-subject colored scatter points with connecting lines overlaid on dabarplot.
 % Within each group, same-subject markers across conditions are connected.
 % For single-condition data, same-subject markers are connected between groups.
-n_subjects = 9;
+% n_subjects = 8: participant S02 is excluded throughout this script
+% (duplicate Mode-1/Mode-2 recording, see note at top of file).
+n_subjects = 8;
 subj_colors = lines(n_subjects);
-markers     = {'o','s','d','^','v','>','<','p','h'};
+markers     = {'o','s','d','^','v','>','<','p'};
 
 data   = double(data);
 if isvector(data), data = data(:); end
@@ -154,16 +163,13 @@ end
 
 function data = importGuidanceFile(filename, dataLines)
 %IMPORTFILE Import data from a text file
-%  CHIARAEXP0908121702 = IMPORTFILE(FILENAME) reads data from text file
-%  FILENAME for the default selection.  Returns the numeric data.
+%  DATA = IMPORTFILE(FILENAME) reads data from text file FILENAME for
+%  the default selection.  Returns the numeric data.
 %
-%  CHIARAEXP0908121702 = IMPORTFILE(FILE, DATALINES) reads data for the
-%  specified row interval(s) of text file FILENAME. Specify DATALINES as
-%  a positive scalar integer or a N-by-2 array of positive scalar
-%  integers for dis-contiguous row intervals.
-%
-%  Example:
-%  CHIARAexp0908121702 = importfile("C:\Users\Federico\OneDrive\Lavoro ARIES\06 - Phd &Internships & Thesis\Giuliano Giampietro\Data Analysis\magnetic_data\experiments_mod_1\CHIARA_exp_09_08_12_17_02.csv", [2, Inf]);
+%  DATA = IMPORTFILE(FILE, DATALINES) reads data for the specified row
+%  interval(s) of text file FILENAME. Specify DATALINES as a positive
+%  scalar integer or a N-by-2 array of positive scalar integers for
+%  dis-contiguous row intervals.
 %
 %  See also READTABLE.
 %

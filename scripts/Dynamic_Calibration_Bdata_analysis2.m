@@ -357,6 +357,96 @@ else
     gt_norm_data2_all = nn_models.norms.data_2.groundTruthAll;
     err_norm_data2_all = nn_models.norms.data_2.errorAll;
 
+    % -------------------------------------------------------------------
+    % Reproduce the per-sensor Estimated-vs-Ground-Truth plot from the
+    % stored model, without retraining. NNResults01.mat does not save the
+    % test-set sequences themselves, so they are rebuilt here from the
+    % already-loaded data_1/data_2/rotm_struct using the same
+    % preprocessing and chronological split as training, then fed through
+    % the stored (already-trained) networks.
+    % -------------------------------------------------------------------
+
+    nLinks = numel(linkFields);
+
+    X = zeros(Ncommon, 9*nLinks);
+    for i = 1:Ncommon
+        colIdx = 1;
+        for k = 1:nLinks
+            fieldName = char(linkFields(k));
+            Rall = rotm_struct.(fieldName);
+            R = Rall(:,:,i);
+            X(i, colIdx:colIdx+8) = reshape(R,1,9);
+            colIdx = colIdx + 9;
+        end
+    end
+
+    Y1 = zeros(Ncommon, 3*numSens);
+    Y2 = zeros(Ncommon, 3*numSens);
+    for i = 1:Ncommon
+        Y1(i,:) = reshape(data_1(i,:,:),1,[]);
+        Y2(i,:) = reshape(data_2(i,:,:),1,[]);
+    end
+
+    Xn = (X - muX) ./ sigX;
+
+    Ntrain = floor(0.70*Ncommon);
+    Nval = floor(0.15*Ncommon);
+    idxTest = (Ntrain+Nval+1):Ncommon;
+
+    XTest = {Xn(idxTest,:)'};
+
+    Y1PredN = predict(net_data1, XTest, "MiniBatchSize", 1);
+    Y2PredN = predict(net_data2, XTest, "MiniBatchSize", 1);
+
+    Y1Pred = Y1PredN{1}' .* sigY1 + muY1;
+    Y2Pred = Y2PredN{1}' .* sigY2 + muY2;
+
+    Y1True = Y1(idxTest,:);
+    Y2True = Y2(idxTest,:);
+
+    tTest = idxTest(:);
+    fieldLabels = ["Bx","By","Bz"];
+
+    for s = 1:numSens
+        cols = (3*(s-1)+1):(3*s);
+
+        figure("Name", sprintf("data_1 Sensor %d: Estimated vs Ground Truth", s), ...
+            "Color", "w");
+        tiledlayout(3,1);
+        for c = 1:3
+            nexttile;
+            plot(tTest, Y1True(:,cols(c)), "k-", "LineWidth", 1.0); hold on;
+            plot(tTest, Y1Pred(:,cols(c)), "r--", "LineWidth", 1.0);
+            grid on;
+            ylabel(fieldLabels(c));
+            if c == 1
+                title(sprintf("data\\_1 - Sensor %d", s));
+            end
+            if c == 3
+                xlabel("Time index");
+            end
+            legend("Ground truth","Estimated","Location","best");
+        end
+
+        figure("Name", sprintf("data_2 Sensor %d: Estimated vs Ground Truth", s), ...
+            "Color", "w");
+        tiledlayout(3,1);
+        for c = 1:3
+            nexttile;
+            plot(tTest, Y2True(:,cols(c)), "k-", "LineWidth", 1.0); hold on;
+            plot(tTest, Y2Pred(:,cols(c)), "r--", "LineWidth", 1.0);
+            grid on;
+            ylabel(fieldLabels(c));
+            if c == 1
+                title(sprintf("data\\_2 - Sensor %d", s));
+            end
+            if c == 3
+                xlabel("Time index");
+            end
+            legend("Ground truth","Estimated","Location","best");
+        end
+    end
+
 end
 
 

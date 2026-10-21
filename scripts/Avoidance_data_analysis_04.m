@@ -262,11 +262,13 @@ sensColors = ["#45579D"; "#1A8CBD"; "#20A4B5"
               "#F9CF5E"; "#F7AA15"; "#F17B3A"
               "#EC1B3B"; "#B3509A"; "#9568A7"];
 
+thresholdDist = 0.25;
+
 figure
 subplot(221)
 hold on
 for k = 1:12
-    maskTrack = resampledTrials2Plot(chosen).MagDist <= 0.25;
+    maskTrack = resampledTrials2Plot(chosen).MagDist <= thresholdDist;
     plot(xq2plot(chosen).xq(maskTrack),smooth(resampledTrials2Plot(chosen).B(k,maskTrack),1001),"Color",sensColors(k))
 end
 xlim([min(xq2plot(chosen).xq(maskTrack)) max(xq2plot(chosen).xq(maskTrack))])
@@ -274,7 +276,7 @@ ylim([-100 150])
 hold off
 
 subplot(222)
-maskTrack = resampledTrials2Plot(chosen).MagDist <= 0.25;
+maskTrack = resampledTrials2Plot(chosen).MagDist <= thresholdDist;
 errorArray = [smooth(resampledTrials2Plot(chosen).Mag(maskTrack,1),1001)-magGT(1), ...
               smooth(resampledTrials2Plot(chosen).Mag(maskTrack,2),1001)-magGT(2), ...
               smooth(resampledTrials2Plot(chosen).Mag(maskTrack,3),1001)-magGT(3), ...
@@ -288,7 +290,7 @@ ylim([-0.04 0.04])
 subplot(223)
 hold on
 for k = 1:12
-    maskTrack = resampledTrials2Plot(chosen).MagDist <= 0.25;
+    maskTrack = resampledTrials2Plot(chosen).MagDist <= thresholdDist;
     plot(xq2plot(chosen).xq(maskTrack),smooth(resampledTrials2Plot(chosen).B2(k,maskTrack),1001),"Color",sensColors(k))
 end
 xlim([min(xq2plot(chosen).xq(maskTrack)) max(xq2plot(chosen).xq(maskTrack))])
@@ -296,7 +298,7 @@ ylim([-150 100])
 hold off
 
 subplot(224)
-maskTrack = resampledTrials2Plot(chosen).MagDist <= 0.25;
+maskTrack = resampledTrials2Plot(chosen).MagDist <= thresholdDist;
 errorArray = [smooth(resampledTrials2Plot(chosen).Mag2(maskTrack,1),1001)-magGT(1), ...
               smooth(resampledTrials2Plot(chosen).Mag2(maskTrack,2),1001)-magGT(2), ...
               smooth(resampledTrials2Plot(chosen).Mag2(maskTrack,3),1001)-magGT(3), ...

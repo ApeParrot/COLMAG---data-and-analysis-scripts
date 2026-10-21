@@ -52,7 +52,7 @@ waypoints = [0.54788,   0.45,  0.40
              0.54788,  -0.45,  0.40];
 
 magnetPosition = [];
-direction = 1; % options available: 1:left, 2:right
+direction = 2; % options available: 1:left, 2:right
 
 Color = [0      0.4470 0.7410
          0.8500 0.3250 0.0980
@@ -265,6 +265,153 @@ h = dabarplot(minDistArray,'errorbars','SD',...
 ylim([0 0.2])
 yticks(0:0.05:0.2)
 
+
+%% End-effector velocity profiles vs. avoidance distance (Fig.~3F-style plot)
+% Re-processes the same 5 CSV files (one per avoidance radius d_A) to
+% resample the end-effector velocity components v_{e,y} and v_{e,z}. Each
+% individual trial's own time axis is first renormalized to [0,1]; trials
+% are then pchip-resampled onto a common [0,1] grid sized by the trial
+% with the FEWEST samples (so every resampled trial is pure interpolation,
+% never extrapolation), and averaged into a single representative curve
+% per avoidance distance. Only that one average curve per distance is
+% plotted, on a dual-axis (yyaxis) plot, with lines becoming less
+% transparent (more opaque) as d_A increases. This section only reads
+% data and plots; it does not alter any of the processing above.
+
+dA_filenames = ["Avoidance_exp_11_03_13_47_49.csv"   % 30mm
+                "Avoidance_exp_11_03_13_59_42.csv"   % 25mm
+                "Avoidance_exp_11_03_14_15_14.csv"   % 20mm
+                "Avoidance_exp_11_03_14_26_19.csv"   % 15mm
+                "Avoidance_exp_11_03_14_33_23.csv"]; % 10mm
+dA_values_mm = [30 25 20 15 10];
+
+% Transparency decreases (alpha increases) as the avoidance distance
+% increases, as requested.
+dA_sorted = sort(dA_values_mm);
+alphaRange = linspace(0.25, 1, numel(dA_sorted));
+dA_alpha = containers.Map(dA_sorted, alphaRange);
+
+colorY = [0      0.4470 0.7410]; % blue, v_{e,y} (left axis)
+colorZ = [0.8500 0.3250 0.0980]; % red,  v_{e,z} (right axis)
+
+figure
+hold on
+
+% Per-distance results, stored for later use (each distance can have a
+% different number of samples, so these are cell arrays indexed by j,
+% in the same order as dA_filenames/dA_values_mm).
+avg_vy_all = cell(1,numel(dA_filenames));
+avg_vz_all = cell(1,numel(dA_filenames));
+xq_all     = cell(1,numel(dA_filenames));
+
+for j = 1:numel(dA_filenames)
+
+    filename = dA_filenames(j);
+    dA_mm = dA_values_mm(j);
+    alphaVal = dA_alpha(dA_mm);
+
+    dataTable_v = import_CSV_Table(filename);
+
+    time_v = dataTable_v.time;
+    time_v = time_v - time_v(1);
+    EE_position_v  = dataTable_v{:,8:10};
+    EE_velocity_v  = dataTable_v{:,11:13}; % [v_ee_x v_ee_y v_ee_z], m/s
+
+    isZero_v = EE_position_v(:,1) == 0;
+    EE_position_v(isZero_v,:) = nan;
+    EE_velocity_v(isZero_v,:) = nan;
+
+    [~,locs_v]  = findpeaks(EE_position_v(:,2),"MinPeakHeight",max(EE_position_v(:,2))/2);
+    [~,locs2_v] = findpeaks(-EE_position_v(:,2),"MinPeakHeight",max(EE_position_v(:,2))/2);
+
+    nTrials_v = numel(locs_v)-1;
+    nSamplFiltering_v = 100;
+
+    % Collect each trial's own time mask first, so we know the smallest
+    % trial (by number of samples) before choosing the common grid size.
+    % Mirrors the "direction" switch used above, so changing "direction"
+    % (1:left, 2:right) also selects the matching peaks/segments here.
+    timeMasks = cell(nTrials_v,1);
+    for i = 1:nTrials_v
+        switch direction
+            case 1
+                if locs_v(1) < locs2_v(1)
+                    timeMasks{i} = locs_v(i):locs2_v(i);
+                else
+                    timeMasks{i} = locs_v(i):locs2_v(i+1);
+                end
+            case 2
+                if locs_v(1) < locs2_v(1)
+                    timeMasks{i} = locs2_v(i):locs_v(i+1);
+                else
+                    timeMasks{i} = locs2_v(i):locs_v(i);
+                end
+        end
+    end
+    nPointsPerTrial = cellfun(@numel, timeMasks);
+    minNumSamples = min(nPointsPerTrial);
+
+    % Common, fixed [0,1] query grid sized by the trial with the fewest
+    % points: every trial is interpolated, never extrapolated, onto it.
+    xq_v = linspace(0,1,minNumSamples)';
+
+    trials_vy = nan(minNumSamples, nTrials_v);
+    trials_vz = nan(minNumSamples, nTrials_v);
+
+    for i = 1:nTrials_v
+        timeMask_v = timeMasks{i};
+
+        % Renormalize this trial's own time axis to [0,1].
+        x_v = time_v(timeMask_v);
+        x_v = x_v - x_v(1);
+        x_v = x_v/max(x_v);
+
+        y_v = EE_velocity_v(timeMask_v,2)*100; % v_{e,y}, cm/s
+        z_v = EE_velocity_v(timeMask_v,3)*100; % v_{e,z}, cm/s
+
+        if any(isnan(y_v)) || any(isnan(z_v))
+            continue % skip trials with invalid (masked) samples
+        end
+
+        trials_vy(:,i) = pchip(x_v,y_v,xq_v);
+        trials_vz(:,i) = pchip(x_v,z_v,xq_v);
+    end
+
+    % Average across trials (ignoring any skipped/NaN trials), then
+    % smooth, giving one representative curve for this avoidance distance.
+    avg_vy = smooth(mean(trials_vy,2,'omitnan'), nSamplFiltering_v);
+    avg_vz = smooth(mean(trials_vz,2,'omitnan'), nSamplFiltering_v);
+
+    avg_vy_all{j} = avg_vy;
+    avg_vz_all{j} = avg_vz;
+    xq_all{j}     = xq_v;
+
+    yyaxis left
+    p = plot(xq_v, avg_vy, "Color", colorY, "LineStyle", "-", "Marker", "none");
+    p.Color(4) = alphaVal;
+
+    yyaxis right
+    p = plot(xq_v, avg_vz, "Color", colorZ, "LineStyle", "-", "Marker", "none");
+    p.Color(4) = alphaVal;
+
+end
+
+yyaxis left
+ylabel("v_{e,y} (cm/s)")
+ylim([-12 12])
+yticks(-12:6:12)
+ax = gca;
+ax.YAxis(1).Color = colorY;
+
+yyaxis right
+ylabel("v_{e,z} (cm/s)")
+ylim([-8 24])
+yticks(-8:8:24)
+ax.YAxis(2).Color = colorZ;
+
+xlabel("Normalized Completion Time (-)")
+xlim([0 1])
+hold off
 
 %% Auxiliary Function
 

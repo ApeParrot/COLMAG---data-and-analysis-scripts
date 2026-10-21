@@ -13,6 +13,7 @@ try
         disp("TEST MODE ON "+scriptName)
         bagFile = "data/session_06/2026-03-28-13-40-51.bag";
         addpath("data/session_06")
+        addpath("dependencies")
     end
 catch exception
     clc
@@ -25,11 +26,11 @@ catch exception
     addpath("data/session_06")
     bagFile = "data/session_06/2026-03-28-13-40-51.bag";
     cd(currentPath)
+    addpath("../dependencies")
 end
 
 %% User settings
 
-addpath("dependencies")
 topicName = "/fr3_EE";
 
 manualSegmentSelection = false;
